@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en-ZA">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Admin Login | Women in Wellness Spa</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="admin.css">
+<style>
+/* Login Page Styles */
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(160deg, var(--sage-dark) 0%, var(--sage) 100%);
+  padding: 24px;
+}
+.login-container {
+  background: var(--white);
+  border-radius: 8px;
+  box-shadow: 0 40px 80px -30px rgba(9,7,6,.4);
+  padding: 48px 40px;
+  max-width: 420px;
+  width: 100%;
+  text-align: center;
+}
+.login-logo {
+  text-align: center;
+  margin-bottom: 32px;
+}
+.login-logo img {
+  height: 64px;
+  width: auto;
+  padding: 8px 16px;
+  background: var(--white);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(9,7,6,.15);
+}
+.login-logo h1 {
+  font-family: 'Cormorant Garamond', serif;
+  font-style: italic;
+  font-size: 1.6rem;
+  color: var(--ink);
+  margin: 16px 0 8px;
+  font-weight: 500;
+}
+.login-logo p {
+  color: #666;
+  font-size: .9rem;
+  margin: 0;
+}
+.field {
+  margin-bottom: 24px;
+  text-align: left;
+}
+.field label {
+  display: block;
+  font-size: .72rem;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--sage-dark);
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+.field input {
+  width: 100%;
+  padding: 14px 16px;
+  border: 2px solid var(--sage-soft);
+  border-radius: 4px;
+  font-family: 'Jost', sans-serif;
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--white);
+  transition: .3s;
+}
+.field input:focus {
+  outline: none;
+  border-color: var(--sage-dark);
+  box-shadow: 0 0 0 3px rgba(91,99,89,.15);
+}
+.btn-login {
+  width: 100%;
+  padding: 14px 24px;
+  background: var(--sage-dark);
+  color: var(--white);
+  border: none;
+  border-radius: 4px;
+  font-family: 'Jost', sans-serif;
+  font-size: .78rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  font-weight: 500;
+  cursor: pointer;
+  transition: .35s;
+}
+.btn-login:hover {
+  background: var(--ink);
+  letter-spacing: 3px;
+}
+.login-footer {
+  margin-top: 24px;
+  padding-top: 24px;
+  border-top: 1px solid var(--sage-soft);
+  font-size: .8rem;
+  color: #888;
+}
+.login-error {
+  background: #f8d7da;
+  color: #721c24;
+  padding: 12px;
+  border-radius: 4px;
+  margin-bottom: 16px;
+  font-size: .9rem;
+  display: none;
+}
+@media (max-width: 600px) {
+  .login-container {
+    padding: 32px 24px;
+  }
+}
+</style>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to main content</a>
+
+<main id="main" class="login-page">
+  <div class="login-container" id="loginContainer">
+    <div class="login-logo">
+      <img src="images/logo.jpeg" alt="Women in Wellness Spa">
+      <h1>Admin Dashboard</h1>
+      <p>Sign in to manage your spa store</p>
+    </div>
+
+    <div class="login-error" id="loginError"></div>
+
+    <form id="loginForm">
+      <div class="field">
+        <label for="loginEmail">Email Address</label>
+        <input type="email" id="loginEmail" name="email" placeholder="admin@womeninwellness.co.za" required>
+      </div>
+      <div class="field">
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" name="password" placeholder="Enter your password" required>
+      </div>
+      <button type="submit" class="btn-login">Sign In</button>
+    </form>
+
+    <div class="login-footer">
+      <p>Secure login powered by Supabase Auth</p>
+      <p><small>© 2026 Women in Wellness Spa</small></p>
+    </div>
+  </div>
+</main>
+
+<script src="admin.js"></script>
+<script>
+document.getElementById('loginForm').addEventListener('submit', async function(e) {
+  e.preventDefault();
+
+  const email = document.getElementById('loginEmail').value;
+  const password = document.getElementById('loginPassword').value;
+  const errorEl = document.getElementById('loginError');
+
+  try {
+    const { data, error } = await adminAuth.signIn(email, password);
+    if (error) {
+      errorEl.textContent = error.message || 'Invalid credentials';
+      errorEl.style.display = 'block';
+    } else {
+      window.location.href = 'admin.html';
+    }
+  } catch (err) {
+    errorEl.textContent = 'Login failed. Please try again.';
+    errorEl.style.display = 'block';
+  }
+});
+</script>
+</body>
+</html>
