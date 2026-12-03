@@ -1,3 +1,46 @@
+// Shared helpers used by the gallery, store and booking form.
+// Config (Supabase URL + public anon key, fees) comes from /api/config, which reads the
+// Vercel environment variables, so nothing secret or hard-coded lives in the front end.
+window.WIW = (function () {
+  let cfgPromise;
+  function config() {
+    if (!cfgPromise) {
+      cfgPromise = fetch('/api/config').then(r => {
+        if (!r.ok) throw new Error('config ' + r.status);
+        return r.json();
+      }).catch(err => {
+        // Local testing (Live Server): fall back to config.local.js
+        if (window.WIW_CONFIG && window.WIW_CONFIG.supabaseUrl) return window.WIW_CONFIG;
+        throw err;
+      });
+    }
+    return cfgPromise;
+  }
+  async function rest(path) {
+    const c = await config();
+    if (!c.supabaseUrl || !c.supabaseAnonKey) throw new Error('Supabase is not configured');
+    const headers = { apikey: c.supabaseAnonKey };
+    if (c.supabaseAnonKey.startsWith('eyJ')) headers.Authorization = 'Bearer ' + c.supabaseAnonKey;
+    const r = await fetch(c.supabaseUrl + '/rest/v1/' + path, { headers });
+    if (!r.ok) throw new Error('rest ' + r.status);
+    return r.json();
+  }
+  // Takes the signed PayFast fields from our API and posts them to PayFast.
+  function payfastRedirect(payload) {
+    const f = document.createElement('form');
+    f.method = 'POST';
+    f.action = payload.action;
+    Object.entries(payload.fields).forEach(([k, v]) => {
+      const i = document.createElement('input');
+      i.type = 'hidden'; i.name = k; i.value = v;
+      f.appendChild(i);
+    });
+    document.body.appendChild(f);
+    f.submit();
+  }
+  return { config, rest, payfastRedirect };
+})();
+
 // Reveal-on-scroll runs first and stands alone, so a problem anywhere else on the
 // page (gallery, booking form, etc.) can never stop sections from becoming visible.
 try {
@@ -64,15 +107,15 @@ try {
   console.error('Mobile menu failed:', err);
 }
 
-// Gallery + lightbox (guarded — only runs where #galleryGrid exists on the page,
-// and every element it touches is checked before use so a missing piece can't
-// throw an error that would block the rest of the page's scripts)
+// Gallery + lightbox. Photos come from the Supabase gallery_images table (managed from
+// /admin.html). If Supabase can't be reached, the original local images are shown instead.
 try {
   const galleryGrid = document.getElementById('galleryGrid');
   if (galleryGrid) {
     const TOTAL_IMAGES = 25;
-    const images = [];
-    for (let i = 1; i <= TOTAL_IMAGES; i++) images.push(`images/image${i}.jpeg`);
+    const fallbackImages = [];
+    for (let i = 1; i <= TOTAL_IMAGES; i++) fallbackImages.push(`images/image${i}.jpeg`);
+    let images = [];
 
     const lightbox = document.getElementById('lightbox');
     const lightboxImg = document.getElementById('lightboxImg');
@@ -83,7 +126,7 @@ try {
     let currentIndex = 0;
 
     function renderImage(index){
-      if (!lightboxImg) return;
+      if (!lightboxImg || !images.length) return;
       currentIndex = (index + images.length) % images.length;
       lightboxImg.classList.add('fading');
       window.setTimeout(() => {
@@ -124,13 +167,33 @@ try {
       else if (e.key === 'ArrowRight') showNext();
     });
 
-    images.forEach((src, i) => {
-      const item = document.createElement('div');
-      item.className = 'g-item';
-      item.innerHTML = `<img src="${src}" alt="Women in Wellness Spa Rustenburg – spa treatment gallery photo ${i + 1}" loading="lazy" decoding="async">`;
-      item.addEventListener('click', () => openLightbox(i));
-      galleryGrid.appendChild(item);
-    });
+    function renderGallery(list){
+      images = list;
+      galleryGrid.innerHTML = '';
+      images.forEach((src, i) => {
+        const item = document.createElement('div');
+        item.className = 'g-item';
+        const img = document.createElement('img');
+        img.src = src;
+        img.alt = `Women in Wellness Spa Rustenburg – spa treatment gallery photo ${i + 1}`;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        item.appendChild(img);
+        item.addEventListener('click', () => openLightbox(i));
+        galleryGrid.appendChild(item);
+      });
+    }
+
+    (async () => {
+      let list = null;
+      try {
+        const rows = await window.WIW.rest('wiw_gallery_images?select=url&order=sort_order.asc,created_at.asc');
+        if (Array.isArray(rows)) list = rows.map(r => r.url);
+      } catch (err) {
+        console.warn('Gallery: using local images because Supabase was unavailable.', err);
+      }
+      renderGallery(list || fallbackImages);
+    })();
   }
 } catch (err) {
   console.error('Gallery failed to load:', err);
@@ -180,37 +243,43 @@ try {
   console.error('FAQ accordion failed:', err);
 }
 
-// Booking form -> pre-filled WhatsApp message (guarded — only runs if #bookingForm exists on the page)
+// Booking form -> R200 booking fee via PayFast (guarded — only runs if #bookingForm exists)
 try {
-  const SPA_WHATSAPP = '27645157086';
   const bookingForm = document.getElementById('bookingForm');
   const formNote = document.getElementById('formNote');
+  const submitBtn = document.getElementById('bookingSubmit');
   if (bookingForm) {
-    bookingForm.addEventListener('submit', (e) => {
+    const dateInput = document.getElementById('fDate');
+    if (dateInput) dateInput.min = new Date().toLocaleDateString('en-CA');
+
+    bookingForm.addEventListener('submit', async (e) => {
       e.preventDefault();
       const data = new FormData(bookingForm);
-      const name = data.get('name');
-      const phone = data.get('phone');
-      const email = data.get('email') || 'Not provided';
-      const service = data.get('service');
-      const date = data.get('date');
-      const time = data.get('time');
-      const notes = data.get('notes') || 'None';
-
-      const message =
-`Hi Women in Wellness Spa, I'd like to request an appointment:
-
-Name: ${name}
-Phone: ${phone}
-Email: ${email}
-Treatment: ${service}
-Preferred Date: ${date}
-Preferred Time: ${time}
-Notes: ${notes}`;
-
-      const url = `https://wa.me/${SPA_WHATSAPP}?text=${encodeURIComponent(message)}`;
-      window.open(url, '_blank');
-      if (formNote) formNote.textContent = "Thanks! We've opened WhatsApp with your request pre-filled — just hit send.";
+      const payload = {
+        name: data.get('name'),
+        phone: data.get('phone'),
+        email: data.get('email') || '',
+        service: data.get('service'),
+        date: data.get('date'),
+        time: data.get('time'),
+        notes: data.get('notes') || ''
+      };
+      const original = submitBtn ? submitBtn.innerHTML : '';
+      if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Taking you to PayFast…'; }
+      try {
+        const res = await fetch('/api/payfast-booking', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const out = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(out.error || 'Could not start the payment.');
+        window.WIW.payfastRedirect(out);
+      } catch (err) {
+        console.error('Booking payment failed:', err);
+        if (formNote) formNote.textContent = (err.message || 'Something went wrong.') + ' Please try again, or message us on WhatsApp to book.';
+        if (submitBtn) { submitBtn.disabled = false; submitBtn.innerHTML = original; }
+      }
     });
   }
 } catch (err) {
