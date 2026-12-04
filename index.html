@@ -490,7 +490,7 @@
         <p>An additional call out fee applies and is calculated based on the distance to your location.</p>
       </div>
     </div>
-    <div class="menu-grid">
+    <div class="menu-grid" id="menuGrid">
       <div class="menu-card">
         <div class="menu-icon"><svg width="26" height="26"><use href="#ic-massage"/></svg></div>
         <h3>Massages &amp; Body Treatments</h3>
@@ -645,7 +645,7 @@
       <div class="eyebrow">Spa Packages</div>
       <h2 class="serif-heading">Curated Experiences</h2>
     </div>
-    <div class="pack-grid">
+    <div class="pack-grid" id="packGrid">
       <div class="pack"><h3>Birthday Package</h3><div class="price">R1060</div><p>60 min Swedish full body massage, bottle of champagne &amp; finger foods. Per person.</p></div>
       <div class="pack"><h3>BNS Massage + Facial</h3><div class="price">R920</div><p>45 min BNS massage, 30 min express facial &amp; glass of champagne. Per person.</p></div>
       <div class="pack"><h3>Girls Day Out</h3><div class="price">R1000</div><p>60 min Swedish full body massage, 30 min gel overlay toes &amp; glass of champagne. Per person.</p></div>
@@ -747,7 +747,8 @@
       <h2 class="serif-heading">What Our Clients Say</h2>
       <p>Real reviews from real clients.</p>
     </div>
-    <div class="review-grid">
+    <div class="review-summary" id="reviewSummary" hidden></div>
+    <div class="review-grid" id="reviewGrid">
       <div class="review-card">
         <div class="review-stars"><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i></div>
         <p>&ldquo;I always have the best experience. I have been waxing for a year here, and there's never been a day I haven't enjoyed the experience. If you are looking for the best service ever, this is the place to be.&rdquo;</p>
@@ -763,6 +764,7 @@
         <div class="review-author">Verified Client</div>
       </div>
     </div>
+    <div class="review-actions"><button type="button" class="btn btn-outline" id="moreReviewsBtn" hidden>Show all reviews</button> <button type="button" class="btn btn-primary" id="writeReviewBtn">Write a Review</button></div>
   </div>
 </section>
 
@@ -1062,10 +1064,47 @@
   </div>
 </div>
 
+<!-- REVIEWS: write a review -->
+<div class="modal" id="reviewModal" role="dialog" aria-modal="true" aria-label="Write a review">
+  <div class="modal-box checkout-modal">
+    <button class="modal-close" type="button" data-close aria-label="Close">&times;</button>
+    <div id="reviewFormWrap">
+      <div class="eyebrow">Share your experience</div>
+      <h3 class="serif-heading">Write a Review</h3>
+      <form id="reviewForm" novalidate>
+        <div class="field"><label id="starLabel">Your rating</label>
+          <div class="star-input" id="starInput" role="radiogroup" aria-labelledby="starLabel">
+            <button type="button" role="radio" aria-checked="false" data-v="1" aria-label="1 star"><i class="fa-solid fa-star"></i></button>
+            <button type="button" role="radio" aria-checked="false" data-v="2" aria-label="2 stars"><i class="fa-solid fa-star"></i></button>
+            <button type="button" role="radio" aria-checked="false" data-v="3" aria-label="3 stars"><i class="fa-solid fa-star"></i></button>
+            <button type="button" role="radio" aria-checked="false" data-v="4" aria-label="4 stars"><i class="fa-solid fa-star"></i></button>
+            <button type="button" role="radio" aria-checked="false" data-v="5" aria-label="5 stars"><i class="fa-solid fa-star"></i></button>
+          </div>
+        </div>
+        <div class="field"><label for="rvName">Your name</label><input type="text" id="rvName" maxlength="60" required autocomplete="name"></div>
+        <div class="field"><label for="rvService">Treatment (optional)</label>
+          <select id="rvService"><option value="">Choose a treatment</option></select></div>
+        <div class="field"><label for="rvText">Your review</label><textarea id="rvText" rows="4" maxlength="800" required></textarea></div>
+        <div class="hp-field" aria-hidden="true"><label>Website<input type="text" id="rvWebsite" tabindex="-1" autocomplete="off"></label></div>
+        <p class="form-error" id="reviewError" role="alert"></p>
+        <button type="submit" class="btn btn-primary btn-block" id="reviewSubmit">Submit Review</button>
+        <p class="form-note">Reviews appear on the website after the spa has approved them.</p>
+      </form>
+    </div>
+    <div id="reviewThanks" hidden>
+      <div class="eyebrow">Thank you</div>
+      <h3 class="serif-heading">Review received</h3>
+      <p class="pm-desc">We really appreciate your feedback. Your review will appear on the website once it has been approved.</p>
+      <button type="button" class="btn btn-outline" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
 <div class="pay-banner" id="payBanner" role="status" hidden></div>
 
 <script>if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)){document.write('<script src="config.local.js"><\/script>');}</script>
 <script src="script.js"></script>
 <script src="store.js"></script>
+<script src="content.js"></script>
 </body>
 </html>

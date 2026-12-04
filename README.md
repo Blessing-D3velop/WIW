@@ -5,13 +5,15 @@
 |---|---|
 | `index.html`, `styles.css`, `script.js` | Your existing site, edited |
 | `store.js` | Store, bag and checkout front end |
+| `content.js` | Treatments, packages and reviews on the public site (loaded from Supabase) |
 | `admin.html`, `admin.js` | Admin dashboard (styles are inside `admin.html`, no separate CSS file) |
 | `config.local.js` | Only for testing on Live Server — your Supabase URL + anon key |
 | `api/config.js` | Gives the browser the public Supabase URL/key and fees (Vercel) |
 | `api/payfast-checkout.js` | Creates the order (prices from DB) and signs the PayFast payment |
 | `api/payfast-booking.js` | Creates the booking and signs the R200 payment |
 | `api/payfast-itn.js` | PayFast ITN: verifies, checks amount, marks paid, reduces stock |
-| `supabase/1-tables.sql`, `2-security.sql`, `3-storage-and-sample-data.sql` | Database set-up, run in order |
+| `api/submit-review.js` | Receives customer reviews (saved as pending, with spam protection) |
+| `supabase/1` to `6` `.sql` | Database set-up, run in numbered order (4, 5 and 6 add services, packages and reviews) |
 | `package.json`, `vercel.json` | Needed by Vercel (installs `@supabase/supabase-js`) |
 
 All database objects are prefixed `wiw_` / `wiw-`, so they can't clash with tables from other projects in the same Supabase project.
@@ -49,3 +51,11 @@ Live Server only serves static files, so `/api/*` doesn't exist there. Open `con
 - `admin.html` → login, products, gallery, orders all work.
 - The website's store and gallery load from Supabase.
 - Checkout and the R200 booking payment will NOT work locally (they need the API). Test those on Vercel, or run `npm i -g vercel` then `vercel dev` with a `.env.local` holding the variables above.
+
+## Adding services and reviews (update)
+Run these in Supabase SQL Editor, each in a new query, in this order:
+1. `supabase/4-services-and-reviews-tables.sql`
+2. `supabase/5-seed-services.sql`
+3. `supabase/6-seed-packages-and-reviews.sql`
+(click **Run without RLS** if asked). Then replace the project files on your site and redeploy.
+Optional Vercel variable: `REVIEW_SALT` (any random text) used to anonymise visitors for the review spam limit.
